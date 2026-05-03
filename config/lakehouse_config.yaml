@@ -1,0 +1,51 @@
+lakehouse:
+  name: "energywatch-lakehouse"
+  catalog:
+    name: "lakehouse"
+    type: "hadoop"          # Use 'glue' for AWS, 'hive' for on-prem
+    warehouse: "warehouse"  # Local path; replace with s3://bucket/warehouse for cloud
+
+  layers:
+    bronze:
+      database: "bronze"
+      table: "energy_raw"
+      partition_by: ["days(event_timestamp)"]
+      write_mode: "append"
+
+    silver:
+      database: "silver"
+      table: "energy_readings"
+      partition_by: ["days(event_timestamp)", "location"]
+      write_mode: "merge"
+      dedup_key: "reading_id"
+
+    gold:
+      database: "gold"
+      table: "energy_daily_summary"
+      partition_by: ["report_date"]
+      write_mode: "overwrite"
+
+spark:
+  app_name: "IcebergLakehouse"
+  master: "local[*]"
+  configs:
+    spark.sql.extensions: "org.apache.iceberg.spark.extensions.IcebergSparkSessionExtensions"
+    spark.sql.catalog.lakehouse: "org.apache.iceberg.spark.SparkCatalog"
+    spark.sql.catalog.lakehouse.type: "hadoop"
+    spark.sql.catalog.lakehouse.warehouse: "warehouse"
+    spark.sql.defaultCatalog: "lakehouse"
+    spark.sql.shuffle.partitions: "4"
+
+data_generation:
+  num_devices: 50
+  days_of_history: 90
+  readings_per_device_per_day: 24  # hourly readings
+  locations:
+    - "São Paulo"
+    - "Rio de Janeiro"
+    - "Belo Horizonte"
+    - "Curitiba"
+    - "Porto Alegre"
+    - "Brasília"
+    - "Salvador"
+    - "Recife"
